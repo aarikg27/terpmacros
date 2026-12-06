@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#16181c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Terp Macros">
+<title>Terp Macros</title>
+<style>
+:root{
+  --bg:#16181c; --card:#1f2228; --card2:#272b33; --line:#2f343d; --text:#eef0f3; --muted:#9aa1ad;
+  --accent:#e03a3e; --gold:#f2c14e; --p:#5fb3ff; --c:#f2c14e; --f:#ff8a65; --cal:#7bd88f;
+  --r:16px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+button,input,select{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(env(safe-area-inset-top) + 10px) 16px 8px;border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:8px}
+h1{font-size:20px;margin:0;flex:1;letter-spacing:-.2px}
+h1 span{color:var(--accent)}
+.ctl{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 9px;font-size:14px}
+main{padding:12px 16px calc(90px + env(safe-area-inset-bottom))}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:6;display:flex;background:#121418;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border:0;padding:12px 0 10px;color:var(--muted);font-size:13px;font-weight:600}
+nav button.on{color:var(--text)}
+nav button .dot{display:block;width:6px;height:6px;margin:0 auto 4px;border-radius:3px;background:transparent}
+nav button.on .dot{background:var(--accent)}
+.search{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:16px;outline:none}
+.search:focus{border-color:#4a505c}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-size:14px}
+.chip.on{background:var(--text);color:var(--bg);border-color:var(--text);font-weight:600}
+.station{margin:16px 0 6px;font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card);border:0;border-radius:12px;padding:12px 14px;margin:6px 0}
+.item .n{flex:1}
+.item .s{font-size:12px;color:var(--muted)}
+.item .plus{width:28px;height:28px;border-radius:14px;background:var(--card2);display:grid;place-items:center;font-size:20px;color:var(--muted);flex:none}
+.empty{color:var(--muted);text-align:center;padding:40px 10px}
+.card{background:var(--card);border-radius:var(--r);padding:14px;margin:10px 0}
+.bars .row{margin:8px 0}
+.bars .lab{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px}
+.bars .lab b{font-weight:600}
+.bars .lab span{color:var(--muted)}
+.bar{height:8px;border-radius:4px;background:var(--card2);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:4px}
+.meal-h{display:flex;justify-content:space-between;align-items:baseline;margin:18px 0 4px}
+.meal-h h3{margin:0;font-size:17px}
+.meal-h span{font-size:13px;color:var(--muted)}
+.entry{display:flex;gap:10px;align-items:center;background:var(--card);border-radius:12px;padding:11px 12px;margin:6px 0}
+.entry .n{flex:1;min-width:0}
+.entry .n div:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.entry .m{font-size:12px;color:var(--muted)}
+.entry .k{font-size:14px;font-weight:600;white-space:nowrap}
+.x{background:var(--card2);border:0;border-radius:8px;width:30px;height:30px;color:var(--muted)}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;font-weight:700;font-size:16px;background:var(--accent);color:#fff}
+.btn.ghost{background:var(--card2);color:var(--text)}
+.row2{display:flex;gap:8px}
+.muted{color:var(--muted);font-size:13px}
+/* sheet */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20;display:none}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:#1b1e23;border-radius:20px 20px 0 0;max-height:90vh;overflow-y:auto;padding:10px 16px calc(18px + env(safe-area-inset-bottom));transform:translateY(105%);visibility:hidden;transition:transform .22s ease,visibility 0s .22s}
+.sheet.open{transform:none;visibility:visible;transition:transform .22s ease}
+.grab{width:40px;height:5px;border-radius:3px;background:#3a3f48;margin:0 auto 12px}
+.sheet h2{margin:0 0 2px;font-size:20px}
+.macros{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
+.macros div{background:var(--card);border-radius:12px;padding:10px 4px;text-align:center}
+.macros b{display:block;font-size:20px}
+.macros span{font-size:12px;color:var(--muted)}
+.sec{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:16px 0 8px}
+.refs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ref{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:left}
+.ref.on{border-color:var(--gold);background:#2a2618}
+.ref b{display:block;font-size:14px}
+.ref span{font-size:12px;color:var(--muted)}
+.step{display:flex;align-items:center;justify-content:space-between;background:var(--card);border-radius:12px;padding:6px}
+.step button{width:46px;height:42px;border:0;border-radius:10px;background:var(--card2);font-size:22px}
+.step .v{text-align:center}
+.step .v b{font-size:22px;display:block}
+.step .v span{font-size:12px;color:var(--muted)}
+.mealsel{display:flex;gap:6px}
+.mealsel button{flex:1;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 0;font-size:14px}
+.mealsel button.on{background:var(--text);color:var(--bg);border-color:var(--text);font-weight:600}
+label.f{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input.in{width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:16px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+/* summary (screenshot view) */
+.sum{background:#fff;color:#111;border-radius:18px;padding:16px;margin:12px 0}
+.sum h3{margin:0 0 10px;font-size:20px;display:flex;justify-content:space-between;align-items:baseline}
+.sum h3 small{font-size:13px;color:#666;font-weight:500}
+.sum .g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.sum .g div{background:#f2f3f5;border-radius:12px;padding:10px 4px;text-align:center}
+.sum .g b{display:block;font-size:22px}
+.sum .g span{font-size:12px;color:#555}
+.sum ul{margin:10px 0 0;padding-left:18px;font-size:13px;color:#444}
+.sum.total{background:var(--gold)}
+.sum.total .g div{background:rgba(255,255,255,.55)}
+.spin{display:inline-block;width:18px;height:18px;border:2px solid #555;border-top-color:var(--text);border-radius:50%;animation:s .8s linear infinite;vertical-align:middle}
+@keyframes s{to{transform:rotate(360deg)}}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:999px;font-weight:600;font-size:14px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>Terp <span>Macros</span></h1>
+    <select id="hall" class="ctl" aria-label="Dining hall"></select>
+    <input id="date" type="date" class="ctl" aria-label="Date">
+  </div>
+</header>
+
+<main>
+  <section id="v-menu">
+    <input id="q" class="search" type="search" placeholder="Search today's menu…" autocomplete="off">
+    <div id="mealChips" class="chips"></div>
+    <div id="list"><div class="empty"><span class="spin"></span></div></div>
+  </section>
+
+  <section id="v-today" hidden>
+    <div class="card bars" id="bars"></div>
+    <div id="entries"></div>
+    <div class="row2" style="margin-top:14px">
+      <button class="btn ghost" id="customBtn">+ Custom food</button>
+      <button class="btn ghost" id="goalsBtn">Goals</button>
+    </div>
+  </section>
+
+  <section id="v-sum" hidden>
+    <p class="muted">Screenshot this and quick-log each meal's numbers in Google Health.</p>
+    <div id="sum"></div>
+  </section>
+</main>
+
+<nav>
+  <button data-v="menu" class="on"><i class="dot"></i>Menu</button>
+  <button data-v="today"><i class="dot"></i>Today</button>
+  <button data-v="sum"><i class="dot"></i>Summary</button>
+</nav>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet"><div class="grab"></div><div id="sheetBody"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const r0 = n => Math.round(n || 0);
+const r1 = n => Math.round((n || 0) * 10) / 10;
+const MEALS = ["Breakfast", "Lunch", "Dinner", "Snack"];
+const DEFAULT_GOALS = {cal: 2300, p: 150, c: 310, f: 50};
+
+// ---------- storage (falls back to memory if localStorage is blocked) ----------
+const mem = {};
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return k in mem ? mem[k] : d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { mem[k] = v; } },
+};
+const goals = () => ({...DEFAULT_GOALS, ...store.get("tm_goals", {})});
+const logKey = () => "tm_log_" + $("#date").value;
+const getLog = () => store.get(logKey(), []);
+const setLog = l => store.set(logKey(), l);
+
+// ---------- state ----------
+let menu = {meals: [], items: []};
+let mealFilter = "All";
+const labelCache = new Map();
+
+function todayISO() { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); }
+function umdDate(iso) { const [y, m, d] = iso.split("-"); return `${+m}/${+d}/${y}`; }
+function guessMeal() {
+  const h = new Date().getHours() + new Date().getMinutes() / 60;
+  return h < 10.5 ? "Breakfast" : h < 16 ? "Lunch" : h < 21.5 ? "Dinner" : "Snack";
+}
+function toLogMeal(umdMeal) {
+  if (!umdMeal || umdMeal === "All") return guessMeal();
+  const m = umdMeal.toLowerCase();
+  if (m.includes("breakfast")) return "Breakfast";
+  if (m.includes("brunch") || m.includes("lunch")) return "Lunch";
+  if (m.includes("dinner")) return "Dinner";
+  return guessMeal();
+}
+function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 1600); }
+
+// ---------- menu ----------
+async function loadMenu() {
+  $("#list").innerHTML = '<div class="empty"><span class="spin"></span> Loading menu…</div>';
+  try {
+    const r = await fetch(`/api/menu?hall=${$("#hall").value}&date=${encodeURIComponent(umdDate($("#date").value))}`);
+    if (!r.ok) throw new Error((await r.json()).detail || r.status);
+    menu = await r.json();
+  } catch (e) {
+    menu = {meals: [], items: []};
+    $("#list").innerHTML = `<div class="empty">Couldn't load the menu.<br><span class="muted">${esc(e.message)}</span></div>`;
+    renderChips(); return;
+  }
+  if (!["All", ...menu.meals].includes(mealFilter)) {
+    const want = toLogMeal("All");
+    mealFilter = menu.meals.find(m => toLogMeal(m) === want) || "All";
+  }
+  renderChips(); renderList();
+}
+function renderChips() {
+  $("#mealChips").innerHTML = ["All", ...menu.meals].map(m =>
+    `<button class="chip ${m === mealFilter ? "on" : ""}" data-m="${esc(m)}">${esc(m)}</button>`).join("");
+}
+function renderList() {
+  const q = $("#q").value.trim().toLowerCase();
+  const words = q.split(/\s+/).filter(Boolean);
+  const seen = new Set();
+  const items = menu.items.filter(it => {
+    if (mealFilter !== "All" && it.meal !== mealFilter) return false;
+    const hay = (it.name + " " + it.station).toLowerCase();
+    if (!words.every(w => hay.includes(w))) return false;
+    const k = it.rec + "|" + it.station;
+    if (seen.has(k)) return false; seen.add(k); return true;
+  });
+  if (!menu.items.length) { $("#list").innerHTML = '<div class="empty">No menu posted for this hall and day.</div>'; return; }
+  if (!items.length) { $("#list").innerHTML = '<div class="empty">Nothing matches. Try another word, or "All" meals.</div>'; return; }
+  const groups = new Map();
+  items.forEach(it => { if (!groups.has(it.station)) groups.set(it.station, []); groups.get(it.station).push(it); });
+  let html = "";
+  for (const [st, arr] of groups) {
+    html += `<div class="station">${esc(st)}</div>`;
+    html += arr.map(it => `<button class="item" data-rec="${esc(it.rec)}" data-st="${esc(it.station)}" data-meal="${esc(it.meal)}">
+      <div class="n">${esc(it.name)}${mealFilter === "All" ? `<div class="s">${esc(it.meal)}</div>` : ""}</div><div class="plus">+</div></button>`).join("");
+  }
+  $("#list").innerHTML = html;
+}
+
+// ---------- portions ----------
+// Parse a UMD serving like "4 oz", "1/2 cup", "2 each", "1 slice"
+function parseServing(s) {
+  const m = String(s || "").trim().toLowerCase().match(/^(\d+\s+\d+\/\d+|\d+\/\d+|\d*\.?\d+)\s*(.*)$/);
+  if (!m) return {qty: 1, unit: "serving", kind: "other"};
+  let qty;
+  const a = m[1];
+  if (a.includes(" ")) { const [w, fr] = a.split(/\s+/); const [n, d] = fr.split("/"); qty = +w + n / d; }
+  else if (a.includes("/")) { const [n, d] = a.split("/"); qty = n / d; }
+  else qty = +a;
+  const u = m[2].trim();
+  let kind = "other";
+  if (/^fl\.? ?oz/.test(u)) kind = "vol", qty = qty / 8;          // to cups
+  else if (/^oz|^ounce/.test(u)) kind = "oz";
+  else if (/^lb/.test(u)) kind = "oz", qty = qty * 16;
+  else if (/^g$|^gram/.test(u)) kind = "oz", qty = qty / 28.35;
+  else if (/^cup/.test(u)) kind = "vol";
+  else if (/^tbsp|^tablespoon/.test(u)) kind = "vol", qty = qty / 16;
+  else if (/^tsp|^teaspoon/.test(u)) kind = "vol", qty = qty / 48;
+  else if (/^(ea|each|piece|pc|slice|item|sandwich|wrap|burger|link|patty|egg|cookie|wing|leg|thigh|drumstick|muffin|bagel|waffle|pancake|taco|roll|bun|bar)/.test(u)) kind = "each";
+  return {qty: qty || 1, unit: u || "serving", kind};
+}
+const REFS = {
+  oz: [
+    {id: "palm",   label: "Palm-size",  hint: "meat, fish, tofu · ~4 oz", oz: 4},
+    {id: "scoop",  label: "Scoop",      hint: "one serving spoonful · ~4 oz", oz: 4},
+    {id: "fist",   label: "Fist",       hint: "rice, pasta, potatoes · ~5 oz", oz: 5},
+    {id: "cupped", label: "Cupped hand",hint: "veggies, beans · ~2 oz", oz: 2},
+    {id: "thumb",  label: "Thumb",      hint: "sauce, dressing, cheese · ~0.5 oz", oz: 0.5},
+  ],
+  vol: [
+    {id: "fist",   label: "Fist",        hint: "~1 cup", cups: 1},
+    {id: "cupped", label: "Cupped hand", hint: "~½ cup", cups: 0.5},
+    {id: "glass",  label: "Glass",       hint: "~1½ cups (12 oz)", cups: 1.5},
+    {id: "thumb",  label: "Thumb",       hint: "~1 tbsp", cups: 1 / 16},
+  ],
+};
+
+let cur = null; // {item, label, sv, mode, ref, count, servings, meal}
+
+function servingsFromState() {
+  const {sv, mode, ref, count} = cur;
+  if (mode === "ref") {
+    const r = REFS[sv.kind].find(x => x.id === ref);
+    const amt = sv.kind === "oz" ? r.oz : r.cups;
+    return count * amt / sv.qty;
+  }
+  if (mode === "each") return count / sv.qty;
+  return cur.servings;
+}
+function amountText() {
+  const {sv} = cur, s = servingsFromState();
+  if (sv.kind === "oz") return `${r1(s * sv.qty)} oz`;
+  if (sv.kind === "vol") return `${r1(s * sv.qty)} cup${r1(s * sv.qty) === 1 ? "" : "s"}`;
+  if (sv.kind === "each") return `${r1(s * sv.qty)} ${sv.unit}`;
+  return `${r1(s)} × ${cur.label.serving || "serving"}`;
+}
+
+async function openItem(rec, station, umdMeal) {
+  const it = menu.items.find(i => i.rec === rec && i.station === station) || {rec, name: "", station};
+  showSheet(`<h2>${esc(it.name)}</h2><div class="muted">${esc(station)}</div><div class="empty"><span class="spin"></span></div>`);
+  let label = labelCache.get(rec);
+  if (!label) {
+    try {
+      const r = await fetch(`/api/item?rec=${encodeURIComponent(rec)}`);
+      if (!r.ok) throw new Error((await r.json()).detail || r.status);
+      label = await r.json(); labelCache.set(rec, label);
+    } catch (e) {
+      $("#sheetBody").innerHTML = `<h2>${esc(it.name)}</h2><div class="empty">Couldn't load nutrition.<br><span class="muted">${esc(e.message)}</span></div>`;
+      return;
+    }
+  }
+  const sv = parseServing(label.serving);
+  cur = {item: it, label, sv, mode: REFS[sv.kind] ? "ref" : sv.kind === "each" ? "each" : "servings",
+         ref: sv.kind === "oz" ? guessRef(it) : "fist", count: 1, servings: 1, meal: toLogMeal(umdMeal)};
+  if (cur.mode === "each") cur.count = sv.qty;
+  renderSheet();
+}
+function guessRef(it) {
+  const n = (it.name + " " + it.station).toLowerCase();
+  if (/sauce|dressing|gravy|ranch|mayo|aioli|salsa|syrup|shredded cheese|sour cream|butter|hummus|dip/.test(n)) return "thumb";
+  if (/rice|pasta|noodle|potato|fries|mac|quinoa|couscous|stuffing|oat|grits|lo mein|penne|spaghetti|ravioli/.test(n)) return "fist";
+  if (/salad|broccoli|green|spinach|carrot|bean|vegg|corn|pepper|onion|cabbage|kale|zucchini|squash|lettuce/.test(n)) return "cupped";
+  return "palm";
+}
+function renderSheet() {
+  const {item, label, sv} = cur;
+  const s = servingsFromState();
+  const k = x => (x == null ? null : x * s);
+  let portion = "";
+  if (cur.mode === "ref" || (REFS[sv.kind] && cur.mode !== "servings")) {
+    const refs = REFS[sv.kind];
+    const r = refs.find(x => x.id === cur.ref);
+    portion = `<div class="refs">${refs.map(x => `<button class="ref ${x.id === cur.ref ? "on" : ""}" data-ref="${x.id}"><b>${x.label}</b><span>${x.hint}</span></button>`).join("")}</div>
+      <div class="step" style="margin-top:8px"><button data-d="-0.5">−</button><div class="v"><b>${r1(cur.count)} × ${esc(r.label.toLowerCase())}</b><span>≈ ${esc(amountText())}</span></div><button data-d="0.5">+</button></div>
+      <button class="chip" style="margin-top:8px" data-mode="servings">Use servings instead</button>`;
+  } else if (cur.mode === "each") {
+    portion = `<div class="step"><button data-d="-1">−</button><div class="v"><b>${r1(cur.count)}</b><span>${esc(sv.unit)}</span></div><button data-d="1">+</button></div>`;
+  } else {
+    portion = `<div class="step"><button data-d="-0.25">−</button><div class="v"><b>${r1(cur.servings)} serving${cur.servings === 1 ? "" : "s"}</b><span>≈ ${esc(amountText())}</span></div><button data-d="0.25">+</button></div>
+      ${REFS[sv.kind] ? `<button class="chip" style="margin-top:8px" data-mode="ref">Use hand sizes instead</button>` : ""}`;
+  }
+  $("#sheetBody").innerHTML = `
+    <h2>${esc(item.name || label.name)}</h2>
+    <div class="muted">${esc(item.station)} · UMD serving: ${esc(label.serving || "n/a")} = ${r0(label.calories)} cal, ${r1(label.protein)}g protein</div>
+    <div class="macros">
+      <div><b style="color:var(--cal)">${r0(k(label.calories))}</b><span>cal</span></div>
+      <div><b style="color:var(--p)">${r0(k(label.protein))}</b><span>protein</span></div>
+      <div><b style="color:var(--c)">${r0(k(label.carbs))}</b><span>carbs</span></div>
+      <div><b style="color:var(--f)">${r0(k(label.fat))}</b><span>fat</span></div>
+    </div>
+    <div class="sec">How much did you take?</div>
+    ${portion}
+    <div class="sec">Meal</div>
+    <div class="mealsel">${MEALS.map(m => `<button data-meal="${m}" class="${m === cur.meal ? "on" : ""}">${m}</button>`).join("")}</div>
+    <button class="btn" id="addBtn" style="margin-top:16px">Add · ${r0(k(label.calories))} cal</button>`;
+}
+function onSheetClick(e) {
+  const b = e.target.closest("button"); if (!b || !cur) return;
+  if (b.dataset.ref) { cur.ref = b.dataset.ref; cur.count = 1; }
+  else if (b.dataset.d) {
+    const d = +b.dataset.d;
+    if (cur.mode === "servings") cur.servings = Math.max(0.25, Math.round((cur.servings + d) * 100) / 100);
+    else cur.count = Math.max(Math.abs(d), cur.count + d);
+  }
+  else if (b.dataset.mode) {
+    const s = servingsFromState();
+    if (b.dataset.mode === "servings") { cur.mode = "servings"; cur.servings = Math.max(0.25, Math.round(s * 4) / 4); }
+    else { cur.mode = "ref"; cur.count = 1; }
+  }
+  else if (b.dataset.meal) cur.meal = b.dataset.meal;
+  else if (b.id === "addBtn") return addCurrent();
+  else if (b.id === "saveCustom") return saveCustom();
+  else if (b.id === "saveGoals") return saveGoals();
+  else return;
+  renderSheet();
+}
+function addCurrent() {
+  const {item, label} = cur, s = servingsFromState();
+  const log = getLog();
+  log.push({id: Date.now() + Math.random(), name: item.name || label.name, station: item.station, meal: cur.meal,
+    amount: amountText(), cal: (label.calories || 0) * s, p: (label.protein || 0) * s, c: (label.carbs || 0) * s, f: (label.fat || 0) * s});
+  const meal = cur.meal;
+  setLog(log); closeSheet(); toast(`Added to ${meal}`); renderToday();
+}
+
+// ---------- custom food & goals ----------
+function openCustom() {
+  cur = {custom: true};
+  showSheet(`<h2>Custom food</h2><div class="muted">Protein shake, snack from the market, anything not on the menu.</div>
+    <label class="f">Name</label><input class="in" id="cName" placeholder="Protein shake">
+    <div class="grid4"><div><label class="f">Cal</label><input class="in" id="cCal" inputmode="decimal"></div>
+    <div><label class="f">Protein</label><input class="in" id="cP" inputmode="decimal"></div>
+    <div><label class="f">Carbs</label><input class="in" id="cC" inputmode="decimal"></div>
+    <div><label class="f">Fat</label><input class="in" id="cF" inputmode="decimal"></div></div>
+    <div class="sec">Meal</div>
+    <div class="mealsel">${MEALS.map(m => `<button data-cmeal="${m}" class="${m === guessMeal() ? "on" : ""}">${m}</button>`).join("")}</div>
+    <button class="btn" id="saveCustom" style="margin-top:16px">Add</button>`);
+}
+function saveCustom() {
+  const v = id => parseFloat($(id).value) || 0;
+  const name = $("#cName").value.trim() || "Custom food";
+  const meal = document.querySelector("[data-cmeal].on")?.dataset.cmeal || guessMeal();
+  const log = getLog();
+  log.push({id: Date.now() + Math.random(), name, station: "Custom", meal, amount: "", cal: v("#cCal"), p: v("#cP"), c: v("#cC"), f: v("#cF")});
+  setLog(log); closeSheet(); toast(`Added to ${meal}`); renderToday();
+}
+function openGoals() {
+  const g = goals(); cur = {goals: true};
+  showSheet(`<h2>Daily goals</h2>
+    <div class="grid4"><div><label class="f">Cal</label><input class="in" id="gCal" inputmode="decimal" value="${g.cal}"></div>
+    <div><label class="f">Protein</label><input class="in" id="gP" inputmode="decimal" value="${g.p}"></div>
+    <div><label class="f">Carbs</label><input class="in" id="gC" inputmode="decimal" value="${g.c}"></div>
+    <div><label class="f">Fat</label><input class="in" id="gF" inputmode="decimal" value="${g.f}"></div></div>
+    <button class="btn" id="saveGoals" style="margin-top:16px">Save</button>`);
+}
+function saveGoals() {
+  const v = (id, d) => parseFloat($(id).value) || d;
+  store.set("tm_goals", {cal: v("#gCal", 2300), p: v("#gP", 150), c: v("#gC", 310), f: v("#gF", 50)});
+  closeSheet(); renderToday();
+}
+
+// ---------- today & summary ----------
+function totals(list) { return list.reduce((t, e) => ({cal: t.cal + e.cal, p: t.p + e.p, c: t.c + e.c, f: t.f + e.f}), {cal: 0, p: 0, c: 0, f: 0}); }
+function renderToday() {
+  const log = getLog(), t = totals(log), g = goals();
+  const bar = (lab, v, goal, col, unit) => `<div class="row"><div class="lab"><b>${lab}</b><span>${r0(v)} / ${r0(goal)}${unit}${v > goal ? " · over" : ` · ${r0(goal - v)}${unit} left`}</span></div>
+    <div class="bar"><i style="width:${Math.min(100, v / goal * 100)}%;background:${col}"></i></div></div>`;
+  $("#bars").innerHTML = bar("Calories", t.cal, g.cal, "var(--cal)", "") + bar("Protein", t.p, g.p, "var(--p)", "g") +
+    bar("Carbs", t.c, g.c, "var(--c)", "g") + bar("Fat", t.f, g.f, "var(--f)", "g");
+  if (!log.length) { $("#entries").innerHTML = '<div class="empty">Nothing logged yet. Add food from the Menu tab.</div>'; renderSum(); return; }
+  $("#entries").innerHTML = MEALS.map(m => {
+    const l = log.filter(e => e.meal === m); if (!l.length) return "";
+    const mt = totals(l);
+    return `<div class="meal-h"><h3>${m}</h3><span>${r0(mt.cal)} cal · ${r0(mt.p)}P ${r0(mt.c)}C ${r0(mt.f)}F</span></div>` +
+      l.map(e => `<div class="entry"><div class="n"><div>${esc(e.name)}</div><div class="m">${esc(e.amount || e.station)}</div></div>
+        <div class="k">${r0(e.cal)}<span class="m"> cal</span><div class="m">${r0(e.p)}g P</div></div><button class="x" data-del="${e.id}" aria-label="Remove">✕</button></div>`).join("");
+  }).join("");
+  renderSum();
+}
+function renderSum() {
+  const log = getLog();
+  const card = (title, l, cls = "") => { const t = totals(l); return `<div class="sum ${cls}"><h3>${title}<small>${esc($("#date").value)}</small></h3>
+    <div class="g"><div><b>${r0(t.cal)}</b><span>Calories</span></div><div><b>${r0(t.p)}g</b><span>Protein</span></div>
+    <div><b>${r0(t.c)}g</b><span>Carbs</span></div><div><b>${r0(t.f)}g</b><span>Fat</span></div></div>
+    ${cls ? "" : `<ul>${l.map(e => `<li>${esc(e.name)}${e.amount ? ` (${esc(e.amount)})` : ""}</li>`).join("")}</ul>`}</div>`; };
+  if (!log.length) { $("#sum").innerHTML = '<div class="empty">Log some food first.</div>'; return; }
+  $("#sum").innerHTML = MEALS.map(m => { const l = log.filter(e => e.meal === m); return l.length ? card(m, l) : ""; }).join("") + card("Day total", log, "total");
+}
+
+// ---------- sheet plumbing ----------
+function showSheet(html) { $("#sheetBody").innerHTML = html; $("#scrim").style.display = "block"; requestAnimationFrame(() => $("#sheet").classList.add("open")); }
+function closeSheet() { $("#sheet").classList.remove("open"); $("#scrim").style.display = "none"; cur = null; }
+
+// ---------- wiring ----------
+function show(v) {
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  for (const s of ["menu", "today", "sum"]) $("#v-" + s).hidden = s !== v;
+  if (v !== "menu") renderToday();
+  window.scrollTo(0, 0);
+}
+async function init() {
+  $("#date").value = todayISO();
+  const halls = await fetch("/api/halls").then(r => r.json()).catch(() => [{id: "19", name: "Yahentamitsi"}]);
+  $("#hall").innerHTML = halls.map(h => `<option value="${h.id}">${esc(h.name)}</option>`).join("");
+  $("#hall").value = store.get("tm_hall", "19");
+  $("#hall").onchange = () => { store.set("tm_hall", $("#hall").value); loadMenu(); };
+  $("#date").onchange = () => { loadMenu(); renderToday(); };
+  $("#q").oninput = renderList;
+  $("#mealChips").onclick = e => { const b = e.target.closest(".chip"); if (!b) return; mealFilter = b.dataset.m; renderChips(); renderList(); };
+  $("#list").onclick = e => { const b = e.target.closest(".item"); if (b) openItem(b.dataset.rec, b.dataset.st, b.dataset.meal); };
+  $("#entries").onclick = e => { const b = e.target.closest("[data-del]"); if (!b) return; setLog(getLog().filter(x => String(x.id) !== b.dataset.del)); renderToday(); };
+  document.querySelector("nav").onclick = e => { const b = e.target.closest("button"); if (b) show(b.dataset.v); };
+  $("#scrim").onclick = closeSheet;
+  $("#sheet").addEventListener("click", e => {
+    const cm = e.target.closest("[data-cmeal]");
+    if (cm) { document.querySelectorAll("[data-cmeal]").forEach(x => x.classList.toggle("on", x === cm)); return; }
+    onSheetClick(e);
+  });
+  $("#customBtn").onclick = openCustom;
+  $("#goalsBtn").onclick = openGoals;
+  renderToday();
+  loadMenu();
+}
+init();
+</script>
+</body>
+</html>
