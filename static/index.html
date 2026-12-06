@@ -100,6 +100,22 @@ input.in{width:100%;background:var(--card);border:1px solid var(--line);border-r
 .sum.total .g div{background:rgba(255,255,255,.55)}
 .spin{display:inline-block;width:18px;height:18px;border:2px solid #555;border-top-color:var(--text);border-radius:50%;animation:s .8s linear infinite;vertical-align:middle}
 @keyframes s{to{transform:rotate(360deg)}}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px;margin-bottom:8px}
+.seg button{flex:1;border:0;background:none;border-radius:9px;padding:8px 0;font-size:14px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--text);color:var(--bg)}
+.item.added .plus{background:var(--cal);color:#10301a}
+/* Google Health block: compact so many items fit one screenshot */
+.gh{background:#fff;color:#111;border-radius:18px;padding:14px 14px 10px;margin:12px 0}
+.gh h3{margin:0 0 2px;font-size:18px}
+.gh .sub{font-size:12px;color:#666;margin-bottom:8px}
+.gh h4{margin:10px 0 4px;font-size:14px;display:flex;justify-content:space-between;align-items:center}
+.gh table{width:100%;border-collapse:collapse;font-size:12.5px}
+.gh td{padding:4px 0;border-top:1px solid #eee;vertical-align:top}
+.gh td.n{padding-right:6px}
+.gh td.n small{display:block;color:#777;font-size:11px}
+.gh td.v{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.gh .cp{border:0;background:#111;color:#fff;border-radius:8px;padding:4px 10px;font-size:12px;font-weight:600}
+.copyall{margin-top:4px}
 .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:999px;font-weight:600;font-size:14px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
 </style>
@@ -115,6 +131,11 @@ input.in{width:100%;background:var(--card);border:1px solid var(--line);border-r
 
 <main>
   <section id="v-menu">
+    <div class="seg" id="modeSeg">
+      <button data-mode="quick">Quick add</button>
+      <button data-mode="portion">Pick portion</button>
+    </div>
+    <div class="muted" id="modeHint" style="margin:-2px 0 10px"></div>
     <input id="q" class="search" type="search" placeholder="Search today's menu…" autocomplete="off">
     <div id="mealChips" class="chips"></div>
     <div id="list"><div class="empty"><span class="spin"></span></div></div>
@@ -130,7 +151,7 @@ input.in{width:100%;background:var(--card);border:1px solid var(--line);border-r
   </section>
 
   <section id="v-sum" hidden>
-    <p class="muted">Screenshot this and quick-log each meal's numbers in Google Health.</p>
+    <p class="muted">Snap your plate in Google Health, then screenshot the list below or tap Copy and paste it in.</p>
     <div id="sum"></div>
   </section>
 </main>
@@ -167,6 +188,7 @@ const setLog = l => store.set(logKey(), l);
 // ---------- state ----------
 let menu = {meals: [], items: []};
 let mealFilter = "All";
+let mode = "quick";
 const labelCache = new Map();
 
 function todayISO() { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); }
@@ -372,9 +394,75 @@ function addCurrent() {
   const {item, label} = cur, s = servingsFromState();
   const log = getLog();
   log.push({id: Date.now() + Math.random(), name: item.name || label.name, station: item.station, meal: cur.meal,
-    amount: amountText(), cal: (label.calories || 0) * s, p: (label.protein || 0) * s, c: (label.carbs || 0) * s, f: (label.fat || 0) * s});
+    amount: amountText(), per: perOf(label), cal: (label.calories || 0) * s, p: (label.protein || 0) * s, c: (label.carbs || 0) * s, f: (label.fat || 0) * s});
   const meal = cur.meal;
   setLog(log); closeSheet(); toast(`Added to ${meal}`); renderToday();
+}
+
+// ---------- quick add ----------
+const perOf = l => ({serving: l.serving || "1 serving", cal: l.calories || 0, p: l.protein || 0, c: l.carbs || 0, f: l.fat || 0});
+async function getLabel(rec) {
+  if (labelCache.has(rec)) return labelCache.get(rec);
+  const r = await fetch(`/api/item?rec=${encodeURIComponent(rec)}`);
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.status);
+  const l = await r.json(); labelCache.set(rec, l); return l;
+}
+async function quickAdd(btn, rec, station, umdMeal) {
+  const it = menu.items.find(i => i.rec === rec && i.station === station) || {rec, name: "", station};
+  btn.classList.add("added"); btn.querySelector(".plus").innerHTML = '<span class="spin" style="width:14px;height:14px"></span>';
+  try {
+    const label = await getLabel(rec);
+    const meal = toLogMeal(umdMeal);
+    const log = getLog();
+    log.push({id: Date.now() + Math.random(), name: it.name || label.name, station, meal, quick: true,
+      amount: `${label.serving || "1 serving"} serving · portion from photo`, per: perOf(label),
+      cal: label.calories || 0, p: label.protein || 0, c: label.carbs || 0, f: label.fat || 0});
+    setLog(log); toast(`Added to ${meal}`);
+    btn.querySelector(".plus").textContent = "✓";
+  } catch (e) {
+    btn.classList.remove("added"); btn.querySelector(".plus").textContent = "+";
+    toast("Couldn't load that item");
+  }
+}
+function setMode(m) {
+  mode = m; store.set("tm_mode", m);
+  document.querySelectorAll("#modeSeg button").forEach(b => b.classList.toggle("on", b.dataset.mode === m));
+  $("#modeHint").textContent = m === "quick"
+    ? "Tap what you ate. Google Health figures out portions from your photo."
+    : "Tap an item to pick how much you took.";
+}
+
+// ---------- Google Health export ----------
+const fmt = n => (Math.round((n || 0) * 10) / 10).toString();
+function perLine(e) {
+  const p = e.per;
+  if (!p) return `${e.name}: ${r0(e.cal)} cal, ${fmt(e.p)}g protein, ${fmt(e.c)}g carbs, ${fmt(e.f)}g fat (for ${e.amount || "what I ate"})`;
+  const mine = !e.quick && e.amount ? ` (I had about ${e.amount})` : "";
+  return `${e.name}: per ${p.serving} = ${r0(p.cal)} cal, ${fmt(p.p)}g protein, ${fmt(p.c)}g carbs, ${fmt(p.f)}g fat${mine}`;
+}
+function copyText(meals) {
+  const log = getLog();
+  const parts = meals.map(m => { const l = log.filter(e => e.meal === m); return l.length ? `${m}:\n` + l.map(e => "- " + perLine(e)).join("\n") : ""; }).filter(Boolean);
+  return "Nutrition values from the UMD dining hall (per serving). Use these numbers, estimate how much of each I ate from my photo, and scale them to my portions:\n\n" + parts.join("\n\n");
+}
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); }
+  catch {
+    const t = document.createElement("textarea"); t.value = text; t.style.position = "fixed"; t.style.opacity = "0";
+    document.body.appendChild(t); t.select(); try { document.execCommand("copy"); } catch {} t.remove();
+  }
+  toast("Copied. Paste it in Google Health");
+}
+function ghBlock(log) {
+  const rows = e => { const p = e.per;
+    return `<tr><td class="n">${esc(e.name)}<small>${p ? "per " + esc(p.serving) : esc(e.amount || "")}${!e.quick && e.amount && p ? " · had ~" + esc(e.amount) : ""}</small></td>
+      <td class="v">${r0(p ? p.cal : e.cal)} cal<br>${fmt(p ? p.p : e.p)}P ${fmt(p ? p.c : e.c)}C ${fmt(p ? p.f : e.f)}F</td></tr>`; };
+  const meals = MEALS.filter(m => log.some(e => e.meal === m));
+  return `<div class="gh"><h3>For Google Health</h3><div class="sub">UMD values per serving · ${esc($("#date").value)}</div>
+    ${meals.map(m => `<h4>${m}<button class="cp" data-copy="${m}">Copy</button></h4>
+      <table>${log.filter(e => e.meal === m).map(rows).join("")}</table>`).join("")}
+  </div>
+  <button class="btn copyall" data-copy="all">Copy all for Google Health</button>`;
 }
 
 // ---------- custom food & goals ----------
@@ -438,7 +526,11 @@ function renderSum() {
     <div><b>${r0(t.c)}g</b><span>Carbs</span></div><div><b>${r0(t.f)}g</b><span>Fat</span></div></div>
     ${cls ? "" : `<ul>${l.map(e => `<li>${esc(e.name)}${e.amount ? ` (${esc(e.amount)})` : ""}</li>`).join("")}</ul>`}</div>`; };
   if (!log.length) { $("#sum").innerHTML = '<div class="empty">Log some food first.</div>'; return; }
-  $("#sum").innerHTML = MEALS.map(m => { const l = log.filter(e => e.meal === m); return l.length ? card(m, l) : ""; }).join("") + card("Day total", log, "total");
+  const anyQuick = log.some(e => e.quick);
+  $("#sum").innerHTML = ghBlock(log) +
+    `<div class="sec" style="margin-top:22px">Totals</div>` +
+    (anyQuick ? `<p class="muted">Quick-added items count as 1 UMD serving here. Google Health's numbers from your photo are the real ones.</p>` : "") +
+    MEALS.map(m => { const l = log.filter(e => e.meal === m); return l.length ? card(m, l) : ""; }).join("") + card("Day total", log, "total");
 }
 
 // ---------- sheet plumbing ----------
@@ -461,7 +553,17 @@ async function init() {
   $("#date").onchange = () => { loadMenu(); renderToday(); };
   $("#q").oninput = renderList;
   $("#mealChips").onclick = e => { const b = e.target.closest(".chip"); if (!b) return; mealFilter = b.dataset.m; renderChips(); renderList(); };
-  $("#list").onclick = e => { const b = e.target.closest(".item"); if (b) openItem(b.dataset.rec, b.dataset.st, b.dataset.meal); };
+  $("#list").onclick = e => {
+    const b = e.target.closest(".item"); if (!b) return;
+    if (mode === "quick") quickAdd(b, b.dataset.rec, b.dataset.st, b.dataset.meal);
+    else openItem(b.dataset.rec, b.dataset.st, b.dataset.meal);
+  };
+  setMode(store.get("tm_mode", "quick"));
+  $("#modeSeg").onclick = e => { const b = e.target.closest("button"); if (b) setMode(b.dataset.mode); };
+  $("#sum").onclick = e => {
+    const b = e.target.closest("[data-copy]"); if (!b) return;
+    copy(copyText(b.dataset.copy === "all" ? MEALS : [b.dataset.copy]));
+  };
   $("#entries").onclick = e => { const b = e.target.closest("[data-del]"); if (!b) return; setLog(getLog().filter(x => String(x.id) !== b.dataset.del)); renderToday(); };
   document.querySelector("nav").onclick = e => { const b = e.target.closest("button"); if (b) show(b.dataset.v); };
   $("#scrim").onclick = closeSheet;
